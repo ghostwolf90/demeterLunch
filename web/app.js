@@ -179,7 +179,7 @@ const ids = [
   "previousWeek", "nextWeek", "averageCalories", "averageVegetables",
   "fruitDays", "fruitDaysContext", "friedDays", "friedDaysContext", "proteinBars", "calorieChart", "trendRange",
   "insightsKicker", "selectionAnnouncement",
-  "sourceArticle", "openSource", "archiveList", "errorState", "errorMessage",
+  "sourceArticle", "openSource", "errorState", "errorMessage",
   "sourceDialog", "closeSource", "dialogTitle", "sourceImageStage", "sourceImageStatus",
   "sourceImageStatusText", "sourceImage", "downloadSource",
   "educationCategory", "educationIngredient", "educationTitle", "educationFact", "educationPrompt", "educationSource",
@@ -301,6 +301,8 @@ async function markOnboardingStarted() {
   }
 }
 
+class AccountActionError extends Error {}
+
 async function skipOnboarding() {
   const settingsSession = state.settingsAccountSession;
   refs.cancelChildEdit.disabled = true;
@@ -313,7 +315,7 @@ async function skipOnboarding() {
       body: JSON.stringify({ action: "skip" }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法保留稍後設定，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法保留稍後設定，請稍後再試。");
     if (payload.shouldTrack === true) trackOnboardingEvent("onboarding_skipped");
     state.onboardingActive = false;
     state.creatingChild = false;
@@ -325,7 +327,7 @@ async function skipOnboarding() {
   } catch (error) {
     setFormStatus(
       refs.childFormStatus,
-      error instanceof Error ? error.message : "目前無法保留稍後設定，請稍後再試。",
+      error instanceof AccountActionError ? error.message : "目前無法保留稍後設定，請稍後再試。",
       "error",
     );
   } finally {
@@ -444,7 +446,7 @@ async function decodeAvatarImage(file) {
     };
   } catch {
     URL.revokeObjectURL(url);
-    throw new Error("這張照片無法讀取，請改選 JPG、PNG、WebP 或 HEIC 照片。");
+    throw new AccountActionError("這張照片無法讀取，請改選 JPG、PNG、WebP 或 HEIC 照片。");
   }
 }
 
@@ -461,7 +463,7 @@ async function compressedAvatar(file) {
     canvas.width = size;
     canvas.height = size;
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("這個瀏覽器無法處理照片");
+    if (!context) throw new AccountActionError("這個瀏覽器無法處理照片");
     context.drawImage(
       decoded.source,
       (decoded.width - sourceSize) / 2,
@@ -474,7 +476,7 @@ async function compressedAvatar(file) {
       size,
     );
     let blob = await canvasBlob(canvas, "image/webp", 0.84);
-    if (!blob) throw new Error("照片處理失敗");
+    if (!blob) throw new AccountActionError("照片處理失敗");
     let outputType = blob.type.toLowerCase();
     const extensions = {
       "image/jpeg": "jpg",
@@ -483,11 +485,11 @@ async function compressedAvatar(file) {
     };
     if (!extensions[outputType]) {
       blob = await canvasBlob(canvas, "image/jpeg", 0.86);
-      if (!blob) throw new Error("照片處理失敗");
+      if (!blob) throw new AccountActionError("照片處理失敗");
       outputType = blob.type.toLowerCase();
     }
     const extension = extensions[outputType];
-    if (!extension) throw new Error("這個瀏覽器無法輸出支援的照片格式");
+    if (!extension) throw new AccountActionError("這個瀏覽器無法輸出支援的照片格式");
     return new File([blob], `avatar.${extension}`, { type: outputType });
   } finally {
     decoded.close();
@@ -505,7 +507,7 @@ async function uploadAvatar(scope, childId, file) {
     body: form,
   });
   const payload = await responsePayload(response);
-  if (!response.ok) throw new Error(payload.error || "大頭貼暫時無法儲存");
+  if (!response.ok) throw new AccountActionError(payload.error || "大頭貼暫時無法儲存");
 }
 
 async function deleteAvatar(childId = null) {
@@ -515,7 +517,7 @@ async function deleteAvatar(childId = null) {
     credentials: "same-origin",
   });
   const payload = await responsePayload(response);
-  if (!response.ok) throw new Error(payload.error || "大頭貼暫時無法移除");
+  if (!response.ok) throw new AccountActionError(payload.error || "大頭貼暫時無法移除");
 }
 
 function loadingState(message) {
@@ -786,7 +788,7 @@ async function publicSiteData(signal) {
 async function sampleSiteData() {
   if (state.sampleData) return state.sampleData;
   const response = await fetch("./data/sample-data.json");
-  if (!response.ok) throw new Error(`無法讀取功能範例（HTTP ${response.status}）`);
+  if (!response.ok) throw new Error(`無法讀取菜單範例（HTTP ${response.status}）`);
   state.sampleData = await response.json();
   return state.sampleData;
 }
@@ -1199,7 +1201,7 @@ async function loadSettingsDocument(kind) {
     if (!response.ok) throw new Error("目前無法載入內容，請稍後再試。");
     const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
     const main = parsed.querySelector("main.legal-main");
-    if (!main) throw new Error("目前無法顯示內容，請重新載入。");
+    if (!main) throw new AccountActionError("目前無法顯示內容，請重新載入。");
     if (!isCurrent()) return;
     // Only reuse the public document body; never mount its scripts, account UI or navigation.
     main.querySelectorAll("script, style, iframe, object, embed, form").forEach((element) => element.remove());
@@ -1221,7 +1223,7 @@ async function loadSettingsDocument(kind) {
     setFormStatus(refs.settingsPageStatus);
   } catch (error) {
     if (!isCurrent() || error.name === "AbortError") return;
-    setFormStatus(refs.settingsPageStatus, error.message || "目前無法載入內容，請稍後再試。", "error");
+    setFormStatus(refs.settingsPageStatus, error instanceof AccountActionError ? error.message : "目前無法載入內容，請稍後再試。", "error");
     refs.settingsPageRetry.hidden = false;
   } finally {
     if (isCurrent()) refs.settingsDocument.setAttribute("aria-busy", "false");
@@ -1412,7 +1414,7 @@ async function loadAccount({ childId = state.activeChildId } = {}) {
   try {
     const response = await fetch(accountEndpoint(childId), { cache: "no-store", credentials: "same-origin" });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前還無法顯示家庭帳號資料，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前還無法顯示家庭帳號資料，請稍後再試。");
     if (ticket !== state.accountRequestId) return;
     state.account = { ...payload, loading: false, error: null };
     state.onboardingActive = accountNeedsOnboarding(payload);
@@ -1442,7 +1444,7 @@ async function loadAccount({ childId = state.activeChildId } = {}) {
       encounters: [],
       encounterCount: 0,
       supportEmail: null,
-      error: error instanceof Error ? error.message : "目前還無法顯示家庭帳號資料，請稍後再試。",
+      error: error instanceof AccountActionError ? error.message : "目前還無法顯示家庭帳號資料，請稍後再試。",
     };
     state.onboardingActive = false;
   }
@@ -1497,7 +1499,7 @@ async function startLineAuth(mode) {
             focusAccountChildEditor(refs.childNickname);
           }
         } else {
-          throw new Error(result.status === "success" || result.status === "linked"
+          throw new AccountActionError(result.status === "success" || result.status === "linked"
             ? "目前無法確認 LINE 登入結果，請重新整理後再試。"
             : lineAuthResultMessage(result.status, linking) || "目前無法確認 LINE 登入結果，請重新整理後再試。");
         }
@@ -1512,12 +1514,12 @@ async function startLineAuth(mode) {
         caregiverConfirmed: linking ? undefined : refs.authCaregiverConfirmed.checked }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法使用 LINE 登入。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法使用 LINE 登入。");
     const destination = new URL(payload.url);
-    if (destination.origin !== "https://access.line.me") throw new Error("登入網址有誤，請稍後再試。");
+    if (destination.origin !== "https://access.line.me") throw new AccountActionError("登入網址有誤，請稍後再試。");
     window.location.assign(destination.href);
   } catch (error) {
-    setFormStatus(status, error instanceof Error ? error.message : "目前無法使用 LINE 登入。", "error");
+    setFormStatus(status, error instanceof AccountActionError ? error.message : "目前無法使用 LINE 登入。", "error");
     button.disabled = false;
   }
 }
@@ -1544,7 +1546,7 @@ async function requestEmailAuthCode() {
       }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法寄送驗證碼，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法寄送驗證碼，請稍後再試。");
     state.authChallengeId = payload.challengeId;
     state.authEmail = email;
     refs.authMaskedEmail.textContent = payload.maskedEmail || email;
@@ -1556,7 +1558,7 @@ async function requestEmailAuthCode() {
   } catch (error) {
     setFormStatus(
       refs.authRequestStatus,
-      error instanceof Error ? error.message : "目前無法寄送驗證碼，請稍後再試。",
+      error instanceof AccountActionError ? error.message : "目前無法寄送驗證碼，請稍後再試。",
       "error",
     );
   } finally {
@@ -1579,7 +1581,7 @@ async function verifyEmailAuthCode() {
       }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法確認驗證碼，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法確認驗證碼，請稍後再試。");
     window.ProductAnalytics?.emailSignup(payload);
     PassportMemory.clear();
     resetEmailAuthForm();
@@ -1590,7 +1592,7 @@ async function verifyEmailAuthCode() {
         await persistDefaultSchool(pendingDefaultSchoolId);
         setSchoolDataScope("已設為預設學校，會隨帳號同步。", { temporary: true });
       } catch (error) {
-        setSchoolDataScope(error instanceof Error ? error.message : "目前無法更新預設學校，請稍後再試。");
+        setSchoolDataScope(error instanceof AccountActionError ? error.message : "目前無法更新預設學校，請稍後再試。");
       }
     }
     if (state.onboardingActive) {
@@ -1605,7 +1607,7 @@ async function verifyEmailAuthCode() {
   } catch (error) {
     setFormStatus(
       refs.authVerifyStatus,
-      error instanceof Error ? error.message : "目前無法確認驗證碼，請稍後再試。",
+      error instanceof AccountActionError ? error.message : "目前無法確認驗證碼，請稍後再試。",
       "error",
     );
   } finally {
@@ -1839,7 +1841,7 @@ function sampleDashboardFromStatic(data, selectedDate, mealType) {
   const variant = data.variants?.[mealType];
   const today = localIsoDate();
   const sampleWeek = LunchSampleDashboard.selectSampleWeek(variant?.days || [], today);
-  if (!sampleWeek) throw new Error("目前沒有足夠的已校讀資料可建立功能範例");
+  if (!sampleWeek) throw new Error("目前沒有可顯示的菜單範例");
   const hasSelectedDate = variant.days.some((day) => day.date === selectedDate && day.date <= today);
   const activeDate = hasSelectedDate ? selectedDate : sampleWeek.selectedDate;
   const dashboard = dashboardFromStatic(data, activeDate, mealType);
@@ -2883,7 +2885,7 @@ function setWeekLabel(startDate, endDate, weekNumber = null, sample = false) {
   if (Number.isInteger(weekNumber) && weekNumber > 0) {
     refs.weekLabel.append(node("span", "week-number", `· 第 ${weekNumber} 週`));
   }
-  if (sample) refs.weekLabel.append(node("span", "week-sample", "功能範例"));
+  if (sample) refs.weekLabel.append(node("span", "week-sample", "菜單範例"));
   refs.weekLabel.title = `${startDate}–${endDate}`;
 }
 
@@ -2987,21 +2989,6 @@ function renderInsights(insights, dashboard) {
   refs.trendRange.textContent = `${compactDate(dashboard.dateRange.start)}–${compactDate(dashboard.dateRange.end)}`;
 }
 
-function renderArchive(dashboard) {
-  refs.archiveList.replaceChildren();
-  for (const week of dashboard.archive) {
-    const button = node("button", "archive-item");
-    button.type = "button";
-    button.append(
-      node("strong", "", `W${String(week.week).padStart(2, "0")}`),
-      (() => { const wrap = node("span"); wrap.append(node("span", "", `${compactDate(week.startDate)}–${compactDate(week.endDate)}`), node("small", "", `${week.dayCount} 個供餐日 · 已校讀`)); return wrap; })()
-    );
-    const selectDate = dashboard.isSample ? loadSampleDashboard : loadDashboard;
-    button.addEventListener("click", () => selectDate(week.startDate, { announce: true }));
-    refs.archiveList.append(button);
-  }
-}
-
 function openSourceImage({ image, label, filename, kind = "summary", trigger }) {
   const requestId = ++state.sourceImageRequestId;
   refs.sourceImage.onload = null;
@@ -3072,7 +3059,7 @@ function selectedSchool() {
 }
 
 function schoolDataScopeText(dashboard = state.dashboard) {
-  if (dashboard?.isSample) return "功能範例 · 尚未選校";
+  if (dashboard?.isSample) return "菜單範例 · 尚未選校";
   if (!dashboard?.school) return "尚未選擇學校";
   if (dashboard.dataPriority === "weekly_planned") return "週菜單（預定）· 當日資料待公布";
   return dashboard.viewMode === "detailed" || dashboard.record?.schoolMenu
@@ -3424,9 +3411,9 @@ function setViewMode(mode, { showOfficialMealTypes = false } = {}) {
   refs.schoolMenuSourceButton.hidden = true;
   refs.schoolMenuNutritionButton.hidden = true;
   refs.menuBoard.classList.toggle("official-menu-board", official);
-  refs.menuKicker.textContent = official ? "官方當日資料" : sample ? "功能範例" : "選擇的午餐";
+  refs.menuKicker.textContent = official ? "官方當日資料" : sample ? "菜單範例" : "選擇的午餐";
   refs.menuHeading.textContent = official ? "當日供餐紀錄" : sample ? "範例午餐內容" : "午餐內容";
-  refs.reviewBadge.textContent = official ? "✓ 官方公開紀錄" : sample ? "功能範例" : "✓ 已校讀";
+  refs.reviewBadge.textContent = official ? "✓ 官方公開紀錄" : sample ? "菜單範例" : "✓ 已校讀";
   refs.mainDishButton.firstElementChild.textContent = official ? "主菜" : "這餐主角";
   for (const link of document.querySelectorAll('a[href="#week"]')) {
     link.hidden = false;
@@ -3465,7 +3452,7 @@ async function renderNoSchoolSelected() {
     link.hidden = true;
   }
   if (state.account.child) renderPassportFoodChoices();
-  setDashboardStatus("loading", "正在準備功能範例…");
+  setDashboardStatus("loading", "正在準備菜單範例…");
   await loadSampleDashboard();
 }
 
@@ -3760,8 +3747,8 @@ function render(dashboard) {
   if (dashboard.isSample) {
     populateSchoolSelectors();
     refs.brandSchoolLabel.textContent = "孩子午餐，晚餐靈感";
-    setSchoolDataScope("功能範例 · 尚未選校");
-    refs.footerSource.textContent = "功能範例使用已校讀公開菜單；實際日期照頁面顯示，不代表今日或任何未選學校的供餐。";
+    setSchoolDataScope("菜單範例 · 尚未選校");
+    refs.footerSource.textContent = "菜單範例來自過去公開的午餐菜單，供餐日期如頁面所示。";
   } else {
     renderSchoolContext(dashboard);
   }
@@ -3774,7 +3761,7 @@ function render(dashboard) {
     ? "素食菜單可能含蛋、奶；用量為供餐廠商的每人食譜設計值，不代表實際攝取量。"
     : "用量為供餐廠商的每人食譜設計值，不代表實際攝取量。";
   const formatted = formatDate(day.date, { year: "numeric", weekday: "long" });
-  refs.todayLabel.textContent = dashboard.isSample ? `功能範例 · ${formatted}` : formatted;
+  refs.todayLabel.textContent = dashboard.isSample ? `菜單範例 · ${formatted}` : formatted;
   refs.mealMoment.textContent = dashboard.isSample ? "先看一週，" : LunchDateContext.mealMoment(day.date, localIsoDate());
   refs.introNote.textContent = dashboard.isSample
     ? "先看看一週菜單、營養資訊、晚餐搭配與食材來源；選擇學校後會換成該校公開資料。"
@@ -3806,7 +3793,7 @@ function render(dashboard) {
   renderPassportFoodChoices();
   renderNutrition(day.nutrition);
   if (dashboard.isSample) {
-    refs.nutritionSourceNote.textContent = "功能範例取自已校讀菜單；數值不代表今日或未選學校。";
+    refs.nutritionSourceNote.textContent = "營養數值來自這份過去的菜單範例。";
   }
   renderStandard(dashboard);
   renderDinner(dashboard.dinnerSuggestion);
@@ -3814,12 +3801,11 @@ function render(dashboard) {
   renderHomeRecipe(dashboard.homeRecipe);
   renderWeek(dashboard);
   renderInsights(dashboard.insights, dashboard);
-  renderArchive(dashboard);
   renderSource(day);
   if (dashboard.isSample) {
-    refs.sampleModeDate.textContent = `目前示範 ${formatDate(day.weekStartDate, { year: "numeric" })}至${formatDate(day.weekEndDate)}的已校讀菜單；溯源卡保留實際資料日期，不代表今日食材、產地、供應商或批次。`;
+    refs.sampleModeDate.textContent = `這是 ${formatDate(day.weekStartDate, { year: "numeric" })}至${formatDate(day.weekEndDate)}的菜單範例。選擇學校後，就能查看該校公布的午餐。`;
   }
-  setDashboardStatus("ready", dashboard.isSample ? "功能範例 · 選校後顯示該校資料" : `已整理 ${dashboard.totalDays} 個供餐日`);
+  setDashboardStatus("ready", dashboard.isSample ? "菜單範例 · 選校後顯示該校資料" : `已整理 ${dashboard.totalDays} 個供餐日`);
   refs.errorState.hidden = true;
   watchProductContent(dashboard);
 }
@@ -3839,7 +3825,7 @@ function announceSelection(dashboard) {
   }
   const day = dashboard.selected;
   refs.selectionAnnouncement.textContent = [
-    dashboard.isSample ? "功能範例" : null,
+    dashboard.isSample ? "菜單範例" : null,
     formatDate(day.date, { year: "numeric", weekday: "long" }),
     `${dashboard.mealTypeLabel}午餐`,
     day.meal.mainDish,
@@ -3848,7 +3834,7 @@ function announceSelection(dashboard) {
 
 async function loadSampleDashboard(date, { announce = false, focusWeekDay = false } = {}) {
   const requestId = ++state.sampleRequestId;
-  setDashboardStatus("loading", state.dashboard?.isSample ? "正在更新功能範例…" : "正在準備功能範例…");
+  setDashboardStatus("loading", state.dashboard?.isSample ? "正在更新菜單範例…" : "正在準備菜單範例…");
   try {
     const data = await sampleSiteData();
     if (requestId !== state.sampleRequestId || state.schoolId) return;
@@ -4104,7 +4090,7 @@ async function persistDefaultSchool(schoolId) {
       body: isClearing ? undefined : JSON.stringify({ schoolId }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法更新預設學校，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法更新預設學校，請稍後再試。");
     state.account.defaultSchoolId = payload.defaultSchoolId ?? null;
     return isClearing;
   } finally {
@@ -4128,7 +4114,7 @@ async function toggleDefaultSchool(school, trigger, { closeMobile = false } = {}
       { temporary: true },
     );
   } catch (error) {
-    setSchoolDataScope(error instanceof Error ? error.message : "目前無法更新預設學校，請稍後再試。");
+    setSchoolDataScope(error instanceof AccountActionError ? error.message : "目前無法更新預設學校，請稍後再試。");
   } finally {
     renderDefaultSchoolButton();
   }
@@ -4313,7 +4299,7 @@ refs.emailLinkForm.addEventListener("submit", async (event) => {
       body: JSON.stringify({ purpose: "link_email", email: refs.linkEmail.value.trim() }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法寄送驗證碼。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法寄送驗證碼。");
     emailLinkChallengeId = payload.challengeId;
     refs.emailLinkCodeForm.hidden = false;
     refs.emailLinkForm.hidden = true;
@@ -4321,7 +4307,7 @@ refs.emailLinkForm.addEventListener("submit", async (event) => {
     setFormStatus(refs.emailLinkStatus, `驗證碼已寄到 ${payload.maskedEmail}，10 分鐘內有效。`, "success");
     refs.linkEmailCode.focus();
   } catch (error) {
-    setFormStatus(refs.emailLinkStatus, error instanceof Error ? error.message : "目前無法寄送驗證碼。", "error");
+    setFormStatus(refs.emailLinkStatus, error instanceof AccountActionError ? error.message : "目前無法寄送驗證碼。", "error");
   } finally { refs.requestLinkEmailCode.disabled = false; }
 });
 refs.cancelEmailLink.addEventListener("click", resetEmailLink);
@@ -4343,13 +4329,13 @@ refs.emailLinkCodeForm.addEventListener("submit", async (event) => {
       body: JSON.stringify({ challengeId: emailLinkChallengeId, code: refs.linkEmailCode.value }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法綁定 Email。");
-    if (!payload.linkedEmail) throw new Error("帳號狀態改變，請重新整理後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法綁定 Email。");
+    if (!payload.linkedEmail) throw new AccountActionError("帳號狀態改變，請重新整理後再試。");
     resetEmailLink();
     await loadAccount();
     setFormStatus(refs.parentProfileStatus, "Email 已綁定，可使用 LINE 或 Email 登入同一個家庭帳號。", "success");
   } catch (error) {
-    setFormStatus(refs.emailLinkStatus, error instanceof Error ? error.message : "目前無法綁定 Email。", "error");
+    setFormStatus(refs.emailLinkStatus, error instanceof AccountActionError ? error.message : "目前無法綁定 Email。", "error");
   } finally { refs.verifyLinkEmailCode.disabled = false; }
 });
 
@@ -4389,7 +4375,7 @@ refs.parentProfileForm.addEventListener("submit", async (event) => {
       }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法儲存家長資料，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法儲存家長資料，請稍後再試。");
     if (state.parentAvatarFile) {
       await uploadAvatar("parent", null, state.parentAvatarFile);
     }
@@ -4398,7 +4384,7 @@ refs.parentProfileForm.addEventListener("submit", async (event) => {
     setFormStatus(refs.parentProfileStatus, "個人設定已更新。", "success");
     await completeSettingsAccountTask("個人設定已更新。", settingsSession);
   } catch (error) {
-    setFormStatus(refs.parentProfileStatus, error instanceof Error ? error.message : "目前無法儲存家長資料，請稍後再試。", "error");
+    setFormStatus(refs.parentProfileStatus, error instanceof AccountActionError ? error.message : "目前無法儲存家長資料，請稍後再試。", "error");
   } finally {
     refs.saveParentProfile.disabled = false;
   }
@@ -4412,7 +4398,7 @@ refs.removeParentAvatar.addEventListener("click", async () => {
     await loadAccount({ childId: state.activeChildId });
     setFormStatus(refs.parentProfileStatus, "大頭貼已移除。", "success");
   } catch (error) {
-    setFormStatus(refs.parentProfileStatus, error instanceof Error ? error.message : "大頭貼暫時無法移除", "error");
+    setFormStatus(refs.parentProfileStatus, error instanceof AccountActionError ? error.message : "大頭貼暫時無法移除", "error");
   } finally {
     refs.removeParentAvatar.disabled = false;
   }
@@ -4427,14 +4413,14 @@ refs.accountSignOut.addEventListener("click", async () => {
       credentials: "same-origin",
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "暫時無法登出");
+    if (!response.ok) throw new AccountActionError(payload.error || "暫時無法登出");
     resetEmailAuthForm();
     await loadAccount();
     setFormStatus(refs.settingsStatus, "已登出家庭帳號。", "success");
     setFormStatus(refs.settingsSignOutStatus);
     refs.settingsFamilyAccount.focus();
   } catch (error) {
-    setFormStatus(refs.settingsSignOutStatus, error instanceof Error ? error.message : "暫時無法登出", "error");
+    setFormStatus(refs.settingsSignOutStatus, error instanceof AccountActionError ? error.message : "暫時無法登出", "error");
   } finally {
     refs.accountSignOut.disabled = false;
   }
@@ -4548,7 +4534,7 @@ refs.removeChildAvatar.addEventListener("click", async () => {
     renderAccount();
     setFormStatus(refs.childFormStatus, "大頭貼已移除。", "success");
   } catch (error) {
-    setFormStatus(refs.childFormStatus, error instanceof Error ? error.message : "大頭貼暫時無法移除", "error");
+    setFormStatus(refs.childFormStatus, error instanceof AccountActionError ? error.message : "大頭貼暫時無法移除", "error");
   } finally {
     refs.removeChildAvatar.disabled = false;
   }
@@ -4611,7 +4597,7 @@ refs.childForm.addEventListener("submit", async (event) => {
       }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法儲存孩子資料，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法儲存孩子資料，請稍後再試。");
     if (payload.onboardingCompleted === true) trackOnboardingEvent("onboarding_completed");
     if (!wasEditing && payload.childId) {
       state.activeChildId = Number(payload.childId);
@@ -4641,7 +4627,7 @@ refs.childForm.addEventListener("submit", async (event) => {
     setFormStatus(refs.encounterFormStatus, successMessage, "success");
     await completeSettingsAccountTask(successMessage, settingsSession);
   } catch (error) {
-    setFormStatus(refs.childFormStatus, error instanceof Error ? error.message : "目前無法儲存孩子資料，請稍後再試。", "error");
+    setFormStatus(refs.childFormStatus, error instanceof AccountActionError ? error.message : "目前無法儲存孩子資料，請稍後再試。", "error");
   } finally {
     submit.disabled = false;
   }
@@ -4701,7 +4687,7 @@ refs.encounterForm.addEventListener("submit", async (event) => {
       }),
     });
     const payload = await responsePayload(response);
-    if (!response.ok) throw new Error(payload.error || "目前無法儲存這筆飲食紀錄，請稍後再試。");
+    if (!response.ok) throw new AccountActionError(payload.error || "目前無法儲存這筆飲食紀錄，請稍後再試。");
 
     if (state.account.child?.id !== savingChildId) return;
     refs.encounterForm.reset();
@@ -4715,7 +4701,7 @@ refs.encounterForm.addEventListener("submit", async (event) => {
     if (payload.encounter) PassportMemory.saved(payload.encounter, savingChildId, refreshPassportMemories);
     else refs.encounterEntryToggle.focus({ preventScroll: true });
   } catch (error) {
-    setFormStatus(refs.encounterFormStatus, error instanceof Error ? error.message : "目前無法儲存，請稍後再試。", "error");
+    setFormStatus(refs.encounterFormStatus, error instanceof AccountActionError ? error.message : "目前無法儲存，請稍後再試。", "error");
   } finally {
     refs.encounterForm.inert = false;
     submit.disabled = false;

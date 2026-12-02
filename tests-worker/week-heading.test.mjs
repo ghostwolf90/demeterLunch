@@ -29,7 +29,7 @@ test('a school without published week numbers does not get an invented number; e
   context.setWeekLabel('2026-10-19', '2026-10-25');
   assert.equal(label.children.length, 1);
   context.setWeekLabel('2026-10-19', '2026-10-23', 8, true);
-  assert.equal(label.children.at(-1).text, '功能範例');
+  assert.equal(label.children.at(-1).text, '菜單範例');
 });
 test('month labels translate without intercepting prices or other month copy', () => {
   const context = vm.createContext({ navigator: { languages: ['en'] } });

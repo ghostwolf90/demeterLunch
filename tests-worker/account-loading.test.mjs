@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+const accountError = source.match(/^class AccountActionError .*$/m)[0];
 const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const headerRender = source.slice(source.indexOf('function renderAccount() {'), source.indexOf('  const childSettingsView', source.indexOf('function renderAccount() {'))) + '}';
 
@@ -53,7 +54,7 @@ function accountLoader(fetchImplementation) {
     rememberActiveChild() {}, renderAccount() { renders++; }, refs: { accountDialog: { open: false } },
     PassportMemory: { refresh() {}, clear() {} }, refreshPassportMemories() {},
   });
-  vm.runInContext(initialState + '\n' + loader + '\nglobalThis.result = { state, loadAccount };', context);
+  vm.runInContext(accountError + '\n' + initialState + '\n' + loader + '\nglobalThis.result = { state, loadAccount };', context);
   return { ...context.result, renders: () => renders };
 }
 
@@ -70,12 +71,19 @@ test('refresh completes session verification from the actual initial state', asy
   }
 });
 
-test('a failed session request exits verification and displays the error', async () => {
+test('an unexpected session failure displays the account retry message', async () => {
   const loader = accountLoader(async () => { throw new Error('連線失敗'); });
   await loader.loadAccount();
   assert.equal(loader.state.account.loading, false);
-  assert.equal(loader.state.account.error, '連線失敗');
+  assert.equal(loader.state.account.error, '目前還無法顯示家庭帳號資料，請稍後再試。');
   assert.equal(loader.renders(), 1);
+});
+
+test('a session response can tell the user how to recover', async () => {
+  const message = '登入已失效，請重新登入。';
+  const loader = accountLoader(async () => ({ ok: false, json: async () => ({ error: message }) }));
+  await loader.loadAccount();
+  assert.equal(loader.state.account.error, message);
 });
 
 test('only the latest session request may update the displayed account', async () => {

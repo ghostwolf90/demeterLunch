@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 const source = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+const accountError = source.match(/^class AccountActionError .*$/m)[0];
 const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const start = source.indexOf('refs.encounterForm.addEventListener("submit"');
 const handler = source.slice(start, source.indexOf('\nasync function refreshPassportMemories', start));
@@ -32,7 +33,7 @@ async function submit({ ok = true, selected = '油菜', experience = 'tasted', q
     customFoodName: { value: '' }, encounterFormStatus: {},
     encounterChildQuote: { value: quote }, encounterPreparation: { value: '' }, encounterNote: { value: '' },
   };
-  vm.runInNewContext(handler, {
+  vm.runInNewContext(accountError + '\n' + handler, {
     refs, state: { account: { child: { id: 7 } }, mealType: 'meat' },
     isViewingChildSchool: () => true, passportFoodOptions: () => ['油菜', '雞排'], selectedMealDate: () => '2026-10-22',
     FormData: class { get(key) { return key === 'experience' ? experience : null; } },

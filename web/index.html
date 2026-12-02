@@ -11,8 +11,8 @@
       gtag('config', 'G-EDXYFV1B3L');
     </script>
     <meta charset="utf-8" />
-    <script src="/locales/en.js?v=20261123-inline-ingredient-records"></script>
-    <script src="/i18n.js?v=20261123-inline-ingredient-records"></script>
+    <script src="/locales/en.js?v=20261202-reader-copy"></script>
+    <script src="/i18n.js?v=20261202-reader-copy"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="好好吃飯提供臺北市、桃園市、臺中市國小每日營養午餐查詢，了解菜色、營養資訊、食材來源與過敏原注意事項，並提供家庭晚餐搭配參考。公開菜單免費查詢。" />
     <meta property="og:type" content="website" />
@@ -125,15 +125,15 @@
           <p class="intro-note" id="introNote">先找孩子的學校，看看午餐菜單、營養資訊、食材來源與過敏原注意事項，也替晚餐找點想法。公開查詢免費，資料依各校公布內容提供。</p>
         </div>
         <div class="doodle" aria-hidden="true">
-          <span class="doodle-sun">☀</span><span class="doodle-bowl">🥣</span>
+          <span class="doodle-sun">☀</span><span class="doodle-bowl"><img src="/icon-192x192.png" alt="" width="156" height="156" /></span>
           <svg viewBox="0 0 320 210"><path d="M22 142c52-65 96 62 151-6s94 22 126-34"/><path d="M46 179c59-38 107 30 165-23"/></svg>
         </div>
       </section>
 
       <section class="sample-mode-banner" id="sampleModeBanner" aria-labelledby="sampleModeTitle" hidden>
         <div>
-          <span class="sample-mode-label">功能範例</span>
-          <p><strong id="sampleModeTitle">還沒選學校，也能先看看網站內容。</strong><span id="sampleModeDate">以下使用已校讀菜單示範，不代表今日或任何未選學校的實際供餐。</span></p>
+          <span class="sample-mode-label">菜單範例</span>
+          <p><strong id="sampleModeTitle">還沒選學校，也能先看看網站內容。</strong><span id="sampleModeDate">這是過去的菜單範例。選擇學校後，就能查看該校公布的午餐。</span></p>
         </div>
         <button id="sampleSelectSchool" type="button">選擇我的學校</button>
       </section>
@@ -433,10 +433,8 @@
         <div class="source-copy">
           <p class="kicker">資料來源</p><h2>菜單資料從哪裡來？</h2>
           <p>每筆菜單都保留原始圖片與校方文章連結。若分類或菜名有疑問，可以直接回到來源資料核對。</p>
-          <div class="monitor-note"><span aria-hidden="true"></span><div><strong>定期檢查菜單來源</strong><small>發現新文章或原圖更新時，先保存與校讀，再加入公開統計。</small></div></div>
           <div class="source-actions"><a class="primary-action" id="sourceArticle" target="_blank" rel="noreferrer">查看來源文章 ↗</a><button class="secondary-action" id="openSource" type="button">檢視本週菜單</button></div>
         </div>
-        <div class="archive-list" id="archiveList"></div>
       </section>
 
       <section class="empty-state card" id="errorState" hidden><h2>目前還無法顯示這份菜單</h2><p id="errorMessage">請稍後再試。</p></section>

@@ -2182,7 +2182,7 @@ async function loadTownMapManifest() {
       };
       return manifest;
     } catch (error) {
-      state.townMapPreview.error = error instanceof Error ? error.message : "草稿預覽無法載入。";
+      state.townMapPreview.error = "地圖預覽暫時無法開啟，目前顯示正式地圖。";
       console.warn("午餐小鎮草稿預覽無法載入，改用正式地圖", error);
     }
   }
@@ -2225,10 +2225,10 @@ function syncTownMapPreviewUi() {
   if (state.townMapPreview.active) {
     const focus = state.townMapPreview.focus;
     refs.mapPreviewStatus.textContent = focus
-      ? `${townText(focus.city)}・${townText(focus.district)}｜${townText("不會變更正式地圖，也不會記錄任務、成就或分析事件。")}`
-      : townText("不會變更正式地圖，也不會記錄任務、成就或分析事件。");
+      ? `${townText(focus.city)}・${townText(focus.district)}｜${townText("預覽期間的任務與成就不會儲存。")}`
+      : townText("預覽期間的任務與成就不會儲存。");
   } else {
-    refs.mapPreviewStatus.textContent = `${townText("草稿預覽無法載入，現在顯示正式地圖。")} ${state.townMapPreview.error}`.trim();
+    refs.mapPreviewStatus.textContent = townText(state.townMapPreview.error);
   }
 }
 

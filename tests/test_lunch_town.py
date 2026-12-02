@@ -195,9 +195,9 @@ class LunchTownTests(unittest.TestCase):
         self.assertNotIn("彰化縣", json.dumps(themes, ensure_ascii=False))
         self.assertIn('"苗栗縣": "Miaoli County"', english)
         self.assertIn('"彰化縣": "Changhua County"', english)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
-        self.assertIn("/locales/en.js?v=20261123-inline-ingredient-records", html)
-        self.assertIn("/i18n.js?v=20261123-inline-ingredient-records", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
+        self.assertIn("/locales/en.js?v=20261202-reader-copy", html)
+        self.assertIn("/i18n.js?v=20261202-reader-copy", html)
 
     def test_miaoli_and_changhua_map_every_reviewed_primary_school_by_realistic_district_position(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -263,9 +263,9 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn('"當日午餐已更新": "Today\'s lunch data is ready"', english)
         self.assertIn('"到{0}散步，看看當地學校與景觀": [0]', i18n)
         self.assertIn('neighbor-county-themes.json?v=20261105-outer-rivers', app)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
-        self.assertIn("/locales/en.js?v=20261123-inline-ingredient-records", html)
-        self.assertIn("/i18n.js?v=20261123-inline-ingredient-records", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
+        self.assertIn("/locales/en.js?v=20261202-reader-copy", html)
+        self.assertIn("/i18n.js?v=20261202-reader-copy", html)
 
     def test_neighbor_counties_follow_taichung_district_block_layout(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -310,7 +310,7 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("context.lineTo(2, 0)", river)
         self.assertIn("context.createLinearGradient", app)
         self.assertLess(app.index('drawTownLayer("boundary-rivers"'), app.index('drawTownLayer("bridges"'))
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
 
     def test_miaoli_north_and_changhua_south_have_named_boundary_rivers(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -361,9 +361,9 @@ class LunchTownTests(unittest.TestCase):
             self.assertIn(translated, english)
         self.assertIn('"在{0}的安全平台釣魚，釣線朝向河道但人留在護欄內": [0]', i18n)
         self.assertIn('"在{0}使用指定烤肉台休憩，並把垃圾與火源收拾好": [0]', i18n)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
-        self.assertIn("/locales/en.js?v=20261123-inline-ingredient-records", html)
-        self.assertIn("/i18n.js?v=20261123-inline-ingredient-records", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
+        self.assertIn("/locales/en.js?v=20261202-reader-copy", html)
+        self.assertIn("/i18n.js?v=20261202-reader-copy", html)
 
     def test_town_map_labels_every_school_with_a_readable_primary_school_name(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -375,7 +375,7 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("splitSchoolMapLabel", app)
         self.assertNotIn("String(school.name).slice(0, 6)", app)
         self.assertIn("styles.css?v=20261107-living-npcs", html)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
 
     def test_player_movement_blocks_only_sea_mountains_and_rivers(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -496,7 +496,7 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("function drawArcadeShelter", app)
         self.assertIn("function drawRainUmbrella", app)
         self.assertIn(".daily-story-card", styles)
-        self.assertIn("低頻氣氛排程，不代表即時氣象", html)
+        self.assertIn("小鎮的日夜跟著台灣時間，天氣是遊戲效果。", html)
 
     def test_town_uses_mostly_straight_roads_with_selected_curves(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -653,10 +653,10 @@ class LunchTownTests(unittest.TestCase):
             '"驚訝": "Surprised"', '"平靜": "Calm"',
         ):
             self.assertIn(translation, english)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
         self.assertIn("styles.css?v=20261107-living-npcs", html)
-        self.assertIn("/locales/en.js?v=20261123-inline-ingredient-records", html)
-        self.assertIn("/i18n.js?v=20261123-inline-ingredient-records", html)
+        self.assertIn("/locales/en.js?v=20261202-reader-copy", html)
+        self.assertIn("/i18n.js?v=20261202-reader-copy", html)
 
     def test_town_has_age_gender_and_workplace_diversity(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -739,7 +739,7 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("state.nextConversationAt = now + AMBIENT_CONVERSATION_RETRY_MS", update)
         self.assertIn("max-width: min(300px, 48%)", self.read("web/lunch-town/styles.css"))
         self.assertIn("max-width: min(260px, 78%)", self.read("web/lunch-town/styles.css"))
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
 
     def test_npcs_have_needs_memory_relationship_growth_and_conversation_consequences(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -772,9 +772,9 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn('townText("心情")', app)
         self.assertIn('"疲倦": "Tired"', english)
         self.assertIn('"我記得我們上次聊過{0}，後來事情真的有接著往下走。": [0]', i18n)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
-        self.assertIn("/locales/en.js?v=20261123-inline-ingredient-records", html)
-        self.assertIn("/i18n.js?v=20261123-inline-ingredient-records", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
+        self.assertIn("/locales/en.js?v=20261202-reader-copy", html)
+        self.assertIn("/i18n.js?v=20261202-reader-copy", html)
 
     def test_npc_conversations_use_identity_context_relationship_and_memory(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -913,7 +913,7 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("drawTree(tree.x, tree.y, now, tree.phase, tree.scale)", street_details)
         self.assertIn("drawLamp(lamp.x, lamp.y, environment)", street_details)
         self.assertIn("neighborStreetDecorationsForTheme(theme).lamps", visible_lamps)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", self.read("web/lunch-town/index.html"))
+        self.assertIn("app.js?v=20261202-reader-copy", self.read("web/lunch-town/index.html"))
 
     def test_frame_failures_cannot_freeze_players_or_npcs_when_entering_changhua(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -1407,7 +1407,7 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("npc.hasLeashedDog", app)
         self.assertIn("牽著狗散步", app)
         self.assertIn("!pet.hidden", app)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", self.read("web/lunch-town/index.html"))
+        self.assertIn("app.js?v=20261202-reader-copy", self.read("web/lunch-town/index.html"))
 
     def test_town_has_visible_youbike_stations_and_rental_trips(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -1521,8 +1521,8 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn('venue.id === "civic-south-night-convenience"', app)
         self.assertIn('!CIVIC_AFTER_HOURS_ROLES.has(npc.role) && !NEIGHBOR_CIVIC_ROLES.has(npc.role)', app)
         self.assertIn("civicAfterHours = transitionNeighborCivicAfterHoursRoutine(npc, index)", app)
-        self.assertIn('/locales/en.js?v=20261123-inline-ingredient-records', html)
-        self.assertIn('/i18n.js?v=20261123-inline-ingredient-records', html)
+        self.assertIn('/locales/en.js?v=20261202-reader-copy', html)
+        self.assertIn('/i18n.js?v=20261202-reader-copy', html)
 
     def test_npcs_take_evening_trips_to_department_stores_and_lalaport(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -1712,9 +1712,9 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("taipeiDateKey", route)
         self.assertIn('"回家報到": "Check in at home"', english)
         self.assertIn('"每日任務完成": "Daily quest complete"', english)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
-        self.assertIn("/locales/en.js?v=20261123-inline-ingredient-records", html)
-        self.assertIn("/i18n.js?v=20261123-inline-ingredient-records", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
+        self.assertIn("/locales/en.js?v=20261202-reader-copy", html)
+        self.assertIn("/i18n.js?v=20261202-reader-copy", html)
 
     def test_lunch_town_line_login_icon_stays_inside_pixel_button(self) -> None:
         html = self.read("web/lunch-town/index.html")
@@ -1755,9 +1755,9 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn('harvesting: `在${location}採收成熟作物，採收後田區暫時留空`', app)
         self.assertIn('"在{0}採收成熟作物，採收後田區暫時留空": [0]', i18n)
         self.assertIn('"Harvesting mature crops at {0}; the plot stays briefly empty afterward."', english)
-        self.assertIn("app.js?v=20261107-flower-festival-approach", html)
-        self.assertIn("/locales/en.js?v=20261123-inline-ingredient-records", html)
-        self.assertIn("/i18n.js?v=20261123-inline-ingredient-records", html)
+        self.assertIn("app.js?v=20261202-reader-copy", html)
+        self.assertIn("/locales/en.js?v=20261202-reader-copy", html)
+        self.assertIn("/i18n.js?v=20261202-reader-copy", html)
 
     def test_six_adaptive_civic_agents_use_bounded_session_memory_and_safe_local_plans(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -1795,10 +1795,10 @@ class LunchTownTests(unittest.TestCase):
         ):
             self.assertIn(f'"{template}"', english)
             self.assertIn(f'"{template}":', i18n)
-        self.assertIn('app.js?v=20261107-flower-festival-approach', html)
+        self.assertIn('app.js?v=20261202-reader-copy', html)
         self.assertIn('styles.css?v=20261107-living-npcs', html)
         for asset in ("/locales/en.js", "/i18n.js"):
-            self.assertIn(f'{asset}?v=20261123-inline-ingredient-records', html)
+            self.assertIn(f'{asset}?v=20261202-reader-copy', html)
 
     def test_framework_route_serves_the_town_page(self) -> None:
         route = self.read("app/lunch-town/route.ts")
@@ -1872,9 +1872,9 @@ class LunchTownTests(unittest.TestCase):
         ):
             self.assertIn(source, english)
             self.assertIsNone(re.search(r"[\u3400-\u9fff]", english[source]), source)
-        self.assertIn('app.js?v=20261107-flower-festival-approach', html)
+        self.assertIn('app.js?v=20261202-reader-copy', html)
         for asset in ("/locales/en.js", "/i18n.js"):
-            self.assertIn(f'{asset}?v=20261123-inline-ingredient-records', html)
+            self.assertIn(f'{asset}?v=20261202-reader-copy', html)
 
     def test_published_map_editor_content_uses_a_safe_district_lane(self) -> None:
         app = self.read("web/lunch-town/app.js")
@@ -1908,7 +1908,7 @@ class LunchTownTests(unittest.TestCase):
         self.assertIn("venue.townMapPlacementId === placementId", app)
         self.assertGreaterEqual(app.count("if (state.townMapPreview.active) return;"), 3)
         self.assertIn(".map-preview-banner", styles)
-        self.assertIn('"草稿測試模式": "Draft test mode"', english)
+        self.assertIn('"地圖預覽": "Map preview"', english)
         self.assertIn("townMapPreviews", schema)
         self.assertIn('"referrer-policy": "no-referrer"', preview_route)
         self.assertIn("expires_at <=", self.read("app/api/internal/operations/town-map/route.ts"))

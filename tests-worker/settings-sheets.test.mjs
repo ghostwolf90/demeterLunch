@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8');
+const accountError = source.match(/^class AccountActionError .*$/m)[0];
 const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 function functionSource(name, next) {
   const start = source.indexOf(`function ${name}(`);
@@ -124,7 +125,7 @@ test('failed account save retains the form; successful save returns to settings 
   async function save(ok) {
     let submit, body, completions = 0, resets = 0;
     const refs = { parentProfileForm: { addEventListener(_, fn) { submit = fn; } }, saveParentProfile: {}, parentProfileStatus: {}, parentName: { value: '林家長' }, parentNickname: { value: '阿禾爸' } };
-    vm.runInNewContext(handler, { refs, state: { settingsAccountSession: 9 },
+    vm.runInNewContext(accountError + '\n' + handler, { refs, state: { settingsAccountSession: 9 },
       fetch: async (_, options) => { body = JSON.parse(options.body); return { ok }; },
       responsePayload: async () => ({}), loadAccount: async () => {},
       resetAvatarSelection() { resets++; }, setFormStatus() {},
