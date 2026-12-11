@@ -103,3 +103,19 @@ test('fresh first-load request merges displayed-date photos without a date toggl
  const cached = await ctx.fetchWeeklyDashboard('2026-11-01',{mealType:'meat'});
  assert.equal(cached.officialRecord.mealDate,'2026-10-30');
 });
+
+test('homepage opens the latest actual meal in the requested week when the weekly archive is stale', () => {
+  const { ctx, snapshot, record } = setup();
+  vm.runInContext(readFileSync(new URL('../web/official-diet.js', import.meta.url), 'utf8'), ctx);
+  ctx.Date = Date;
+  const requestedDate = '2026-12-11';
+  const oldPlan = { ...weekly, requestedDate, selected: { date: '2026-12-05' }, isFallback: true };
+  const dates = ['2026-12-05', '2026-12-08', '2026-12-10', '2026-12-12'];
+  const records = Object.fromEntries(dates.map(date => [date, { ...record, mealDate: date }]));
+  const result = ctx.prioritizeDailyDashboard(oldPlan, { ...snapshot, records }, true);
+  assert.equal(result.selectedDate, '2026-12-10');
+  assert.equal(result.requestedDate, requestedDate);
+  assert.equal(result.isFallback, true);
+  assert.equal(result.weeklyDashboard, null);
+  assert.ok(result.availableDates.includes('2026-12-08'));
+});

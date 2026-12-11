@@ -1906,7 +1906,7 @@ function isAbortError(error) {
 }
 
 // Plans provide navigation only; exact requested-date evidence replaces the entire meal.
-function prioritizeDailyDashboard(weekly, daily) {
+function prioritizeDailyDashboard(weekly, daily, preferLatest = false) {
   const date = weekly.requestedDate || weekly.selected.date;
   const withoutWeekly = (record) => {
     if (!record) return record;
@@ -1916,9 +1916,21 @@ function prioritizeDailyDashboard(weekly, daily) {
   const records = Object.fromEntries(Object.entries(daily?.records || {}).map(
     ([date, record]) => [date, withoutWeekly(record)],
   ));
-  const record = records[date] || (daily?.selectedDate === date ? withoutWeekly(daily.record) : null);
-  const valid = Number(daily?.school?.fatraceSchoolId) === DEFAULT_SCHOOL_ID
-    && record?.mealDate === date && ["available", "no_meal"].includes(record.status);
+  const isSchoolMatch = Number(daily?.school?.fatraceSchoolId) === DEFAULT_SCHOOL_ID;
+  const officialDates = isSchoolMatch ? Object.keys(records).filter((day) =>
+    records[day]?.mealDate === day && ["available", "no_meal"].includes(records[day].status),
+  ) : [];
+  const requestedRecord = records[date] || (daily?.selectedDate === date ? withoutWeekly(daily.record) : null);
+  const hasRequestedRecord = isSchoolMatch && requestedRecord?.mealDate === date
+    && ["available", "no_meal"].includes(requestedRecord.status);
+  let selectedDate = date;
+  if (!hasRequestedRecord && preferLatest && isSchoolMatch && weekly.isFallback) {
+    const week = OfficialDiet.weekView(officialDates, date);
+    if (weekly.selected.date < week.start) {
+      selectedDate = week.dates.filter((day) => day <= date && records[day].status === "available").at(-1) || date;
+    }
+  }
+  const record = selectedDate === date ? requestedRecord : records[selectedDate];
   // A fallback weekly menu may display an earlier day than the requested day.
   // Attach only that displayed day's exact official evidence for photo matching.
   const displayedDate = weekly.selected.date;
@@ -1928,11 +1940,11 @@ function prioritizeDailyDashboard(weekly, daily) {
     && displayedRecord?.mealDate === displayedDate && displayedRecord.status === "available"
     ? displayedRecord : null;
   const plan = { ...weekly, dataPriority: "weekly_planned", dailyRecords: records, officialRecord: photoRecord };
-  if (!valid) return plan;
-  return { ...daily, requestedDate: date, selectedDate: date,
-    record, records, isMissing: false, isFallback: false,
+  if (!hasRequestedRecord && selectedDate === date) return plan;
+  return { ...daily, requestedDate: date, selectedDate,
+    record, records, availableDates: officialDates, isMissing: false, isFallback: selectedDate !== date,
     mealType: weekly.mealType, mealTypeLabel: weekly.mealTypeLabel,
-    weeklyDashboard: weekly.selected.date === date ? plan : null,
+    weeklyDashboard: weekly.selected.date === selectedDate ? plan : null,
     dataPriority: "official_daily",
     sourceUrl: record.source?.url || daily.sourceUrl };
 }
@@ -1944,7 +1956,7 @@ async function fetchWeeklyDashboard(date, { mealType, preferLatest, signal }) {
   const snapshot = officialDashboardFromStatic(data, selectedDate, DEFAULT_SCHOOL_ID, mealType);
   const cached = state.schoolDashboardCache.get(String(DEFAULT_SCHOOL_ID));
   if (cached && Date.now() - cached.fetchedAt < 60000) {
-    return prioritizeDailyDashboard(weekly, cached.dashboard);
+    return prioritizeDailyDashboard(weekly, cached.dashboard, preferLatest);
   }
   try {
     const response = await fetch(`/api/dashboard?date=${encodeURIComponent(selectedDate)}&mealType=${encodeURIComponent(mealType)}&schoolId=${DEFAULT_SCHOOL_ID}`, { signal });
@@ -1956,14 +1968,14 @@ async function fetchWeeklyDashboard(date, { mealType, preferLatest, signal }) {
       if (Number(daily.school?.fatraceSchoolId) === DEFAULT_SCHOOL_ID && daily.records) {
         daily = { ...daily, records: { ...snapshot.records, ...daily.records } };
         state.schoolDashboardCache.set(String(DEFAULT_SCHOOL_ID), { dashboard: daily, fetchedAt: Date.now() });
-        return prioritizeDailyDashboard(weekly, daily);
+        return prioritizeDailyDashboard(weekly, daily, preferLatest);
       }
     }
   } catch (error) {
     if (isAbortError(error)) throw error;
     console.info("Daily records unavailable; keeping the reviewed weekly plan.", error);
   }
-  return prioritizeDailyDashboard(weekly, snapshot);
+  return prioritizeDailyDashboard(weekly, snapshot, preferLatest);
 }
 
 async function fetchDashboard(date, {
@@ -2936,16 +2948,17 @@ function renderWeek(dashboard) {
 
   const archiveIndex = dashboard.archive.findIndex((week) => week.id === active.weekId);
   refs.previousWeek.disabled = archiveIndex < 0 || archiveIndex >= dashboard.archive.length - 1;
-  refs.nextWeek.disabled = archiveIndex <= 0;
+  const nextOfficialDate = dashboard.dailyRecords
+    ? OfficialDiet.weekView(Object.keys(dashboard.dailyRecords), active.date).nextDate
+    : null;
+  const nextDate = archiveIndex > 0 ? dashboard.archive[archiveIndex - 1].startDate : nextOfficialDate;
+  refs.nextWeek.disabled = !nextDate;
   const selectDate = dashboard.isSample ? loadSampleDashboard : loadDashboard;
   refs.previousWeek.onclick = () => selectDate(
     dashboard.archive[archiveIndex + 1].startDate,
     { announce: true },
   );
-  refs.nextWeek.onclick = () => selectDate(
-    dashboard.archive[archiveIndex - 1].startDate,
-    { announce: true },
-  );
+  refs.nextWeek.onclick = nextDate ? () => selectDate(nextDate, { announce: true }) : null;
 }
 
 function renderInsights(insights, dashboard) {
@@ -3549,6 +3562,7 @@ function renderOfficialMeal(dashboard) {
       : profile.hasVariants
         ? "依官方菜名的「素」字拆分主食、主菜與副菜；蔬菜、湯品與附餐列為兩種分組共用。"
         : "這一天的主食或主菜沒有同時出現有「素」字與未標示「素」的菜色，因此保留官方完整菜色，不另外拆分。",
+    { personalize: !dashboard.isFallback },
   );
   refs.mealTypeNote.textContent = profile.hasVariants
     ? "這是依菜名標示所做的分組，不等同素食認證；共用菜色是否含動物性食材，仍以展開後的官方食材明細為準。"
@@ -3893,7 +3907,7 @@ async function loadDashboard(date, { announce = false, focusWeekDay = false, pre
       const cached = state.schoolDashboardCache.get(String(schoolId));
       const known = cached?.dashboard || officialDashboardFromStatic(state.staticData, weekly.selected.date, schoolId, mealType);
       if (isCurrentRequest()) {
-        state.dashboard = prioritizeDailyDashboard(weekly, known);
+        state.dashboard = prioritizeDailyDashboard(weekly, known, preferLatest);
         render(state.dashboard);
       }
     }
