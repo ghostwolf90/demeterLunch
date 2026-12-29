@@ -14,7 +14,7 @@ function setup() {
   } });
   const data = { snapshots: [], dinner: null, hasVariants: false };
   const context = vm.createContext({ refs, state: { mealType: 'meat' },
-    document: { body: { dataset: {} }, querySelectorAll: () => [] },
+    document: { body: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] },
     OfficialDiet: { profile: () => ({ hasVariants: data.hasVariants }), summary: () => ({ dishCount: 1, ingredientCount: 0 }),
       nutritionSnapshots: () => data.snapshots, dinnerSuggestion: () => data.dinner },
     officialDishes: () => [], localIsoDate: () => '2026-10-27', formatDate: value => value,
@@ -24,7 +24,7 @@ function setup() {
     node: (tag, className, textContent) => ({ tag, className, textContent }),
   });
   vm.runInContext(source.slice(source.indexOf('function setViewMode('), source.indexOf('async function renderNoSchoolSelected(')) + '\n' +
-    source.slice(source.indexOf('function renderOfficial(dashboard)'), source.indexOf('// Taiwan 2026 dates:')), context);
+    source.slice(source.indexOf('let tanyangKitchen'), source.indexOf('// Taiwan 2026 dates:')), context);
   return { refs, data, context, dashboard: { school: { name: '測試國小' }, selectedDate: '2026-10-27', record: { status: 'available' } } };
 }
 test('official desktop keeps both companion cards without retaining another date’s numbers or dinner ideas', () => {

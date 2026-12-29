@@ -272,6 +272,7 @@ function watchProductContent(dashboard) {
 }
 
 function clearProductContent() {
+  document.getElementById("tanyang-menu")?.remove();
   window.ProductAnalytics?.watch(refs.menuBoard, "lunch_viewed", null);
   window.ProductAnalytics?.watch(refs.dinnerCard, "dinner_idea_viewed", null);
 }
@@ -3393,6 +3394,7 @@ function renderSchoolContext(dashboard) {
 }
 
 function setViewMode(mode, { showOfficialMealTypes = false } = {}) {
+  if (mode !== "officialDaily") document.getElementById("tanyang-menu")?.remove();
   const official = mode === "officialDaily";
   const sample = mode === "sample";
   const showMealTypes = !official || showOfficialMealTypes;
@@ -3617,12 +3619,56 @@ function renderOfficialWeek(dashboard) {
     : null;
 }
 
+let tanyangKitchen = "";
+
+function renderTanyangMenu(dashboard) {
+  document.getElementById("tanyang-menu")?.remove();
+  const record = dashboard.record;
+  if (dashboard.school.name !== "潭陽國小" || !dashboard.selectedDate?.startsWith("2026-12-")) return record;
+
+  const panel = node("section", "tanyang-menu");
+  panel.id = "tanyang-menu";
+  const link = node("a", "", "查看校方當月菜單 ↗");
+  link.href = "https://sites.google.com/tyes.tc.edu.tw/lunch/當月菜單";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  panel.append(node("strong", "", "2026 年 12 月供餐班級"), link);
+  refs.mealList.before(panel);
+
+  const groups = [
+    ["飪珍記", "一年級、**三年一班**、四年級（**四年九班除外**）、六年級、多元智能班、教休室"],
+    ["金星", "二年級、三年級（**三年一班除外**）、**四年九班**、五年級"],
+  ];
+  const meals = record?.meals || [];
+  const selected = groups.find(([name]) => name === tanyangKitchen && meals.some(meal => meal.kitchenName?.includes(name)))
+    || groups.find(([name]) => meals.some(meal => meal.kitchenName?.includes(name)));
+  const canFilter = meals.length && meals.every(meal => groups.some(([name]) => meal.kitchenName?.includes(name)));
+  for (const [name, classes] of groups) {
+    const button = node("button", "", name);
+    button.type = "button";
+    button.disabled = !canFilter || !meals.some(meal => meal.kitchenName.includes(name));
+    button.setAttribute("aria-pressed", String(Boolean(canFilter && selected[0] === name)));
+    const label = node("span", "");
+    classes.split("**").forEach((part, index) => label.append(index % 2 ? node("strong", "", part) : part));
+    button.append(label);
+    button.onclick = () => {
+      tanyangKitchen = name;
+      renderOfficial(dashboard);
+      panel.ownerDocument.querySelector('#tanyang-menu [aria-pressed="true"]')?.focus();
+    };
+    panel.append(button);
+  }
+  if (!canFilter) return record;
+  return { ...record, meals: meals.filter(meal => meal.kitchenName.includes(selected[0])) };
+}
+
 function renderOfficial(dashboard) {
-  const profile = OfficialDiet.profile(dashboard.record);
-  const dishes = officialDishes(dashboard.record, profile.hasVariants ? state.mealType : null);
+  const record = renderTanyangMenu(dashboard);
+  const profile = OfficialDiet.profile(record);
+  const dishes = officialDishes(record, profile.hasVariants ? state.mealType : null);
   const summary = OfficialDiet.summary(dishes);
-  const nutritionSnapshots = OfficialDiet.nutritionSnapshots(dashboard.record);
-  const dinnerSuggestion = OfficialDiet.dinnerSuggestion(dashboard.record, state.mealType);
+  const nutritionSnapshots = OfficialDiet.nutritionSnapshots(record);
+  const dinnerSuggestion = OfficialDiet.dinnerSuggestion(record, state.mealType);
   renderSchoolContext(dashboard);
   setViewMode("officialDaily", { showOfficialMealTypes: profile.hasVariants });
   refs.nutritionCard.classList.toggle("is-unavailable", nutritionSnapshots.length === 0);
@@ -3660,7 +3706,7 @@ function renderOfficial(dashboard) {
       trigger: refs.schoolMenuNutritionButton,
     })
     : null;
-  renderOfficialMeal(dashboard);
+  renderOfficialMeal({ ...dashboard, record });
   if (nutritionSnapshots.length) renderOfficialNutrition(nutritionSnapshots);
   else {
     refs.nutritionBars.classList.remove("has-multiple-snapshots");

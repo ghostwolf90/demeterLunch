@@ -53,17 +53,17 @@ class ReviewedMenuTests(unittest.TestCase):
         self.assertEqual(card["category"], "吃得更懂")
         self.assertTrue(card["source"]["url"].endswith("newsId=6200"))
 
-    def test_reviewed_data_covers_nine_weeks_and_both_meal_types(self) -> None:
+    def test_reviewed_data_covers_ten_weeks_and_both_meal_types(self) -> None:
         weeks = load_reviewed_weeks(PARSED_ROOT)
-        self.assertEqual(len(weeks), 9)
-        self.assertEqual(sum(len(week["days"]) for week in weeks), 41)
+        self.assertEqual(len(weeks), 10)
+        self.assertEqual(sum(len(week["days"]) for week in weeks), 46)
         self.assertEqual(
             sum(
                 len(day["variants"])
                 for week in weeks
                 for day in week["days"]
             ),
-            82,
+            92,
         )
 
     def test_fruit_is_served_once_on_tuesday_and_thursday(self) -> None:
@@ -81,6 +81,8 @@ class ReviewedMenuTests(unittest.TestCase):
                         "2026-10-22": "香蕉",
                         "2026-10-27": "橘子",
                         "2026-10-29": "香蕉",
+                        "2026-12-15": "藍莓 × 5",
+                        "2026-12-17": "橘子",
                     }
                     expected_fruit = named_fruit.get(
                         day["date"],
@@ -99,8 +101,8 @@ class ReviewedMenuTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "lunch.db"
             stats = build_database(PARSED_ROOT, database)
-            self.assertEqual(stats["days"], 41)
-            self.assertEqual(stats["variants"], 82)
+            self.assertEqual(stats["days"], 46)
+            self.assertEqual(stats["variants"], 92)
             self.assertEqual(stats["recipeIngredients"], 1323)
             with sqlite3.connect(database) as connection:
                 row = connection.execute(
@@ -306,7 +308,7 @@ class ReviewedMenuTests(unittest.TestCase):
         self.assertEqual(dashboard["traceability"]["dataDate"], "2026-10-01")
         self.assertGreater(len(dashboard["traceability"]["dishes"]), 0)
         self.assertIn("同日官方明細", dashboard["traceability"]["notice"])
-        self.assertEqual(dashboard["totalDays"], 41)
+        self.assertEqual(dashboard["totalDays"], 46)
 
     def test_dashboard_switches_to_vegetarian_menu_and_detail_image(self) -> None:
         dashboard = load_dashboard(
@@ -421,12 +423,16 @@ class ReviewedMenuTests(unittest.TestCase):
         self.assertEqual(week_statuses["2026-09-29"], "verified")
         self.assertEqual(week_statuses["2026-10-02"], "verified")
 
-    def test_every_menu_variant_has_reviewed_dishes_and_quantities(self) -> None:
+    def test_reviewed_recipe_quantities_and_pending_week_16(self) -> None:
         weeks = load_reviewed_weeks(PARSED_ROOT)
         for week in weeks:
             for day in week["days"]:
                 for meal_type, variant in day["variants"].items():
                     with self.subTest(date=day["date"], meal_type=meal_type):
+                        if week["week"] == 16 and week["startDate"] == "2026-12-14":
+                            self.assertNotIn("dishes", variant)
+                            self.assertTrue(variant["meal"]["mainDish"])
+                            continue
                         self.assertGreater(len(variant["dishes"]), 0)
                         for dish in variant["dishes"]:
                             self.assertGreater(len(dish["ingredients"]), 0)
